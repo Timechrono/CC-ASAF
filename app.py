@@ -191,8 +191,8 @@ elif choix_course_url == "c3asaf" and course3_disponible:
 else:
     choix_course = "Essais"
 
-d_liv, d_his, d_haut, d_bas = pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
-t_live, t_his, t_haut, t_bas = "Chronométrage", "Historique", "Classement Division 123", "Classement Division 4"
+d_liv, d_his, d_haut, d_milieu, d_bas = pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
+t_live, t_his, t_haut, t_milieu, t_bas = "Chronométrage", "Historique", "Classement Haut", "Classement Milieu", ""
 
 try:
     from concurrent.futures import ThreadPoolExecutor
@@ -206,8 +206,8 @@ try:
     with ThreadPoolExecutor(max_workers=1) as executor:
         future = executor.submit(recuperer_avec_timeout)
         res = future.result(timeout=3.5)
-        if res and len(res) == 8:
-            d_liv, d_his, d_haut, d_bas, t_live, t_his, t_haut, t_bas = res
+        if res and len(res) == 10:
+            d_liv, d_his, d_haut, d_milieu, d_bas, t_live, t_his, t_haut, t_milieu, t_bas = res
 except Exception as e:
     t_live = "⚠️ Liaison Dropbox ralentie ou instable — Tentative de reconnexion en cours..."
 
@@ -226,6 +226,9 @@ with cd:
     if t_haut:
         st.markdown(f"<span class='titre-classement'>{t_haut}</span>", unsafe_allow_html=True)
         st.markdown(gen_html(d_haut, "table-class-robuste"), unsafe_allow_html=True)
+    if t_milieu:
+        st.markdown(f"<span class='titre-classement espace-classement-suivant'>{t_milieu}</span>", unsafe_allow_html=True)
+        st.markdown(gen_html(d_milieu, "table-class-robuste"), unsafe_allow_html=True)
     if t_bas:
         st.markdown(f"<span class='titre-classement espace-classement-suivant'>{t_bas}</span>", unsafe_allow_html=True)
         st.markdown(gen_html(d_bas, "table-class-robuste"), unsafe_allow_html=True)
