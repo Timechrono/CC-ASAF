@@ -9,7 +9,7 @@ import Essais
 # ==============================================================================
 # ⚠️ METTEZ VOTRE LIEN DROPBOX ICI (Assurez-vous qu'il se termine bien par dl=1)
 # ==============================================================================
-LIEN_DROPBOX_LOGO = "https://www.dropbox.com/scl/fi/hi24fjo0vbal4oiiwt9jl/logo-TimeC.png?rlkey=xlw0oqk9gdnq6v5dgahi0klg0&st=y86yrn6y&dl=1"
+LIEN_DROPBOX_LOGO = "https://dropbox.com"
 
 # --- DÉTECTION DES SCRIPTS DE COURSE DISPONIBLES ---
 try:
@@ -159,6 +159,14 @@ div.stElementContainer {{
     .titre-live, .titre-hist, .titre-classement {{ font-size: 0.85rem !important; padding: 3px 6px !important; }}
     .table-compacte th, .table-compacte td {{ font-size: 0.65rem !important; padding: 1px 2px !important; }}
     
+    /* Limite la colonne Nom_Prenom dans l'Historique sur smartphone pour voir les triangles */
+    .table-hist th:nth-child(2), .table-hist td:nth-child(2) {{
+        max-width: 85px !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+    }}
+
     /* Limite la colonne Groupe ou Gr/Div à 4 caractères max sur mobile */
     .table-hist td:nth-child(4) {{
         max-width: 32px !important;
@@ -190,6 +198,7 @@ tr.ligne-separation-classe td, .table-compacte tr.ligne-separation-classe td {{
 }}
 </style>
 """, unsafe_allow_html=True)
+# fin partie 1
 def gen_html(df, cl, scroll_cls=""):
     if isinstance(df, str): return df 
     if df is None or (isinstance(df, pd.DataFrame) and df.empty): 
