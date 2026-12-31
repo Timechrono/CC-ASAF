@@ -274,23 +274,33 @@ def recuperer_donnees_course():
                         html_hist += f"<tr><td>{row['N°']}</td><td>{row['Nom_Prenom']}</td><td>{row['Voiture']}</td><td>{row['Division']}</td><td>{row['Classe']}</td><td {s1}>{txt_c1_visuel}</td><td {s2}>{txt_c2_visuel}</td><td {s3}>{txt_c3_visuel}</td></tr>"
                     html_hist += "</tbody></table></div>"
 
+                    # RÈGLE : Meilleur temps unique si au moins 2 courses réalisées, sinon "One Race"
                     def tri_val(t):
                         x = sorted([v for v in t if pd.notna(v) and v > 0])
-                        return float(sum(x[:2])) if len(x) >= 2 else float('inf')
+                        return float(min(x)) if len(x) >= 2 else float('inf')
+
+                    def statut_invalide(t):
+                        x = [v for v in t if pd.notna(v) and v > 0]
+                        return "One Race" if len(x) == 1 else "No Time"
+
                     base["Cumul_Sec"] = base.apply(lambda r: tri_val([r["Calc_Sec_1"], r["Calc_Sec_2"], r["Calc_Sec_3"]]), axis=1)
-                    scr = base[base["Cumul_Sec"] < float('inf')].sort_values(by="Cumul_Sec").drop_duplicates(subset=["N°"]).copy()
+                    base["Statut_Fallback"] = base.apply(lambda r: statut_invalide([r["Calc_Sec_1"], r["Calc_Sec_2"], r["Calc_Sec_3"]]), axis=1)
+
+                    base_valides = base[base["Cumul_Sec"] < float('inf')].sort_values(by="Cumul_Sec").copy()
+                    base_invalides = base[base["Cumul_Sec"] == float('inf')].copy()
+                    scr = pd.concat([base_valides, base_invalides]).drop_duplicates(subset=["N°"]).copy()
                     
                     if len(scr) > 0:
                         df_asaf123 = scr[scr["Division"].isin(["1", "2", "3"])].copy()
                         if not df_asaf123.empty:
-                            df_asaf123["Pos"] = range(1, len(df_asaf123) + 1)
-                            df_asaf123["Chrono"] = df_asaf123["Cumul_Sec"].apply(format_final_chrono)
+                            df_asaf123["Pos"] = [str(i+1) if v < float('inf') else "-" for i, v in enumerate(df_asaf123["Cumul_Sec"])]
+                            df_asaf123["Chrono"] = df_asaf123.apply(lambda r: format_final_chrono(r["Cumul_Sec"], r["Statut_Fallback"]), axis=1)
                             df_asaf123 = df_asaf123[["Pos", "N°", "Nom_Prenom", "Division", "Classe", "Chrono"]]
                         
                         df_asaf4 = scr[scr["Division"] == "4"].copy()
                         if not df_asaf4.empty:
-                            df_asaf4["Pos"] = range(1, len(df_asaf4) + 1)
-                            df_asaf4["Chrono"] = df_asaf4["Cumul_Sec"].apply(format_final_chrono)
+                            df_asaf4["Pos"] = [str(i+1) if v < float('inf') else "-" for i, v in enumerate(df_asaf4["Cumul_Sec"])]
+                            df_asaf4["Chrono"] = df_asaf4.apply(lambda r: format_final_chrono(r["Cumul_Sec"], r["Statut_Fallback"]), axis=1)
                             df_asaf4 = df_asaf4[["Pos", "N°", "Nom_Prenom", "Division", "Classe", "Chrono"]]
                         
                         scr["Classe_Num"] = pd.to_numeric(scr["Classe"], errors='coerce').fillna(999)
@@ -300,8 +310,9 @@ def recuperer_donnees_course():
                             go = df_grouped.sort_values(by=["Division", "Classe_Num", "Cumul_Sec"]).groupby(["Division", "Classe_Num"])
                             tg, cg = len(go), 0
                             for (div, cl), g in go:
-                                cg += 1; g = g.copy(); g["Pos"] = range(1, len(g) + 1)
-                                g["Chrono"] = g["Cumul_Sec"].apply(format_final_chrono)
+                                cg += 1; g = g.copy()
+                                g["Pos"] = [str(i+1) if v < float('inf') else "-" for i, v in enumerate(g["Cumul_Sec"])]
+                                g["Chrono"] = g.apply(lambda r: format_final_chrono(r["Cumul_Sec"], r["Statut_Fallback"]), axis=1)
                                 sh = g[["Pos", "N°", "Nom_Prenom", "Division", "Classe", "Chrono"]].rename(columns={"Division": "Div", "Classe": "Cl"}).to_html(index=False, header=(cg==1), classes='table-compacte table-class-groupes', escape=False, border=0)
                                 if cg == 1: hb.append(sh.replace("</tbody>\n</table>", ""))
                                 else: hb.append(sh.split("<tbody>")[-1].replace("</tbody>\n</table>", ""))
@@ -310,3 +321,5 @@ def recuperer_donnees_course():
                             df_divisions = "".join(hb)
     except Exception: pass
     return df_live, html_hist, df_asaf123, df_asaf4, df_divisions, t_live, t_his, t_haut, t_milieu, t_bas
+                    # RÈGLE : Meilleur temps unique si au moins 2 courses réalisées, sinon "One Race"
+                    
