@@ -97,6 +97,26 @@ div.stElementContainer {{
     margin-bottom: 10px !important;
 }}
 
+/* Hauteur verrouillée exactement à 15 lignes + en-tête (290px) */
+.scroll-div123 {{
+    max-height: 290px !important;
+    overflow-y: auto !important;
+}}
+
+/* Hauteur verrouillée exactement à 10 lignes + en-tête (200px) */
+.scroll-div4 {{
+    max-height: 200px !important;
+    overflow-y: auto !important;
+}}
+
+/* Fige la ligne de titre (Pos, N°, Nom...) en haut pendant le défilement */
+.scroll-div123 thead th, .scroll-div4 thead th {{
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 2 !important;
+    background-color: #F5F5F5 !important;
+}}
+
 .table-compacte {{
     width: 100% !important; margin-bottom: 0px !important;
     border-collapse: collapse !important; table-layout: auto !important;
@@ -170,15 +190,13 @@ tr.ligne-separation-classe td, .table-compacte tr.ligne-separation-classe td {{
 }}
 </style>
 """, unsafe_allow_html=True)
-def gen_html(df, cl):
+def gen_html(df, cl, scroll_cls=""):
     if isinstance(df, str): return df 
     if df is None or (isinstance(df, pd.DataFrame) and df.empty): 
         return f"<div class='table-responsive-container'><table class='table-compacte {cl}'><tr><td style='text-align: center; padding: 10px;'>Données indisponibles (Vérifiez Dropbox)</td></tr></table></div>"
     
-    extra_cls = "scroll-classement" if "table-class-robuste" in cl else ""
     html_table = df.to_html(index=False, classes=f"table-compacte {cl}", escape=False, border=0)
-    return f"<div class='table-responsive-container {extra_cls}'>{html_table}</div>"
-
+    return f"<div class='table-responsive-container {scroll_cls}'>{html_table}</div>"
 
 # --- LECTURE DU PARAMÈTRE DE COURSE DEPUIS L'URL ---
 query_params = st.query_params
@@ -227,10 +245,10 @@ with cg:
 with cd:
     if t_haut:
         st.markdown(f"<span class='titre-classement'>{t_haut}</span>", unsafe_allow_html=True)
-        st.markdown(gen_html(d_haut, "table-class-robuste"), unsafe_allow_html=True)
+        st.markdown(gen_html(d_haut, "table-class-robuste", "scroll-div123"), unsafe_allow_html=True)
     if t_milieu:
         st.markdown(f"<span class='titre-classement espace-classement-suivant'>{t_milieu}</span>", unsafe_allow_html=True)
-        st.markdown(gen_html(d_milieu, "table-class-robuste"), unsafe_allow_html=True)
+        st.markdown(gen_html(d_milieu, "table-class-robuste", "scroll-div4"), unsafe_allow_html=True)
     if t_bas:
         st.markdown(f"<span class='titre-classement espace-classement-suivant'>{t_bas}</span>", unsafe_allow_html=True)
         st.markdown(gen_html(d_bas, "table-class-robuste"), unsafe_allow_html=True)
