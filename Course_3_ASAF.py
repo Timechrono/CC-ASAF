@@ -56,12 +56,10 @@ st.markdown("""
         background-color: #E0F2FE !important;
     }
     
-    /* Séparateur de classe bleu foncé de 2px de large */
     .table-class-groupes tr.ligne-separation-classe td { 
         border-bottom: 2px solid #1E3A8A !important; 
     }
     
-    /* LARGEURS DE COLONNES FIGÉES D'ORIGINE RESTAURÉES */
     .table-live th:nth-child(1), .table-live td:nth-child(1) { width: 8% !important; }
     .table-live th:nth-child(2), .table-live td:nth-child(2) { width: 26% !important; }
     .table-live th:nth-child(3), .table-live td:nth-child(3) { width: 18% !important; }
@@ -168,6 +166,7 @@ def calculer_statut_chrono_live(valeur_sec):
 def generer_tableau_html(df, classe_specifique):
     if df.empty: return f"<div class='zone-defilement-tactile'><table class='table-compacte {classe_specifique}'><tr><td style='text-align: center; padding: 10px;'>Aucune donnée disponible</td></tr></table></div>"
     return f"<div class='zone-defilement-tactile'>{df.to_html(index=False, classes=f'table-compacte {classe_specifique}', escape=False, border=0)}</div>"
+# fin partie 1
 def recuperer_donnees_course():
     cols_live = ["N°", "Nom_Prenom", "Voiture", "Départ", "Arrivée", "Chrono réalisé"]
     df_live = pd.DataFrame(columns=cols_live)
@@ -205,10 +204,7 @@ def recuperer_donnees_course():
                 "Classe": df_eng_raw.iloc[:, 6].fillna("-").astype(str).str.strip().apply(lambda x: x[:-2] if x.endswith(".0") else x)
             })
             
-            # 1. EXCLUSION DE LA LETTRE "N"
             df_eng = df_eng[~df_eng["N°"].str.startswith("N", na=False)].copy()
-            
-            # 2. EXCLUSION STRICTE DES NUMÉROS ENTRE 900 ET 999
             df_eng["Num_Tri_Sec"] = pd.to_numeric(df_eng["N°"], errors='coerce').fillna(-1)
             df_eng = df_eng[~((df_eng["Num_Tri_Sec"] >= 900) & (df_eng["Num_Tri_Sec"] <= 999))].copy()
             df_eng = df_eng.drop(columns=["Num_Tri_Sec"])
@@ -242,6 +238,7 @@ def recuperer_donnees_course():
             dict_c2.update({k: v for k, v in extraire_manche_selon_regles_asaf(df_arr_raw, "COURSE 2", "RACB").items() if k not in dict_c2 or dict_c2[k]["sec"] is None})
             dict_c3 = extraire_manche_selon_regles_asaf(df_arr_raw, "COURSE 3", "ASAF")
             dict_c3.update({k: v for k, v in extraire_manche_selon_regles_asaf(df_arr_raw, "COURSE 3", "RACB").items() if k not in dict_c3 or dict_c3[k]["sec"] is None})
+# fin partie 2A
             if not df_eng.empty:
                 rows_data = []
                 for _, pilot in df_eng.iterrows():
@@ -281,9 +278,9 @@ def recuperer_donnees_course():
                             txt_c3 = format_final_chrono(t3)
                             pr = [t for t in [t1, t2] if pd.notna(t) and t > 0]
                             if pr and round(t3, 2) < round(min(pr), 2):
-                                txt_c3_visuel = f"{txt_c3} &nbsp;<span style='color: #22C55E; font-weight: bold;'>▲</span>"
+                                txt_c3_visuel = f"{txt_c3} &nbsp;<span style='color: #22C55E; font-size: 1.25rem; vertical-align: middle; display: inline-block; line-height: 1;'>▲</span>"
                             elif pr and round(t3, 2) > round(min(pr), 2):
-                                txt_c3_visuel = f"{txt_c3} &nbsp;<span style='color: #EF4444; font-weight: bold;'>▼</span>"
+                                txt_c3_visuel = f"{txt_c3} &nbsp;<span style='color: #EF4444; font-size: 1.25rem; vertical-align: middle; display: inline-block; line-height: 1;'>▼</span>"
                             else:
                                 txt_c3_visuel = txt_c3
                             
@@ -292,7 +289,6 @@ def recuperer_donnees_course():
                         html_hist += f"<tr><td>{row['N°']}</td><td>{row['Nom_Prenom']}</td><td>{row['Voiture']}</td><td>{row['Division']}</td><td>{row['Classe']}</td><td {s1}>{txt_c1_visuel}</td><td {s2}>{txt_c2_visuel}</td><td {s3}>{txt_c3_visuel}</td></tr>"
                     html_hist += "</tbody></table></div>"
 
-                    # RÈGLE : Meilleur temps unique si au moins 2 courses réalisées, sinon "One Race"
                     def tri_val(t):
                         x = sorted([v for v in t if pd.notna(v) and v > 0])
                         return float(min(x)) if len(x) >= 2 else float('inf')
