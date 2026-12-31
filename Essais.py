@@ -162,8 +162,8 @@ def recuperer_donnees_course():
 
     t_live = "🏎️ EN DIRECT / Derniers concurrents partis"
     t_hist = "🕒 HISTORIQUE DES TEMPS / ENTRAINEMENTS ASAF ↕️"
-    t_haut = "🏆 CLASSEMENT EVOLUTIF DES ESSAIS Division 123 (Top 15)"
-    t_milieu = "🏆 CLASSEMENT EVOLUTIF DES ESSAIS Division 4 (Top 10)"
+    t_haut = "🏆 CLASSEMENT EVOLUTIF DES ESSAIS Division 123"
+    t_milieu = "🏆 CLASSEMENT EVOLUTIF DES ESSAIS Division 4"
     t_bas = ""
 
     return df_live, df_hist, df_asaf123, df_asaf4, None, t_live, t_hist, t_haut, t_milieu, t_bas
