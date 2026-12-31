@@ -272,15 +272,23 @@ def recuperer_donnees_course():
                         s2 = "class='meilleur-temps'" if (pd.notna(t2) and t2 in meilleur_unique) else ""
                         s3 = "class='meilleur-temps'" if (pd.notna(t3) and t3 in meilleur_unique) else ""
                         
-                        if pd.notna(row["Heure_Depart_3"]) and pd.isna(row["Heure_Arrivee_3"]): txt_c3_visuel = "En Piste"; s3 = ""
-                        elif pd.isna(t3) or t3 <= 0: txt_c3_visuel = "No Time"
+                        if pd.notna(row["Heure_Depart_3"]) and pd.isna(row["Heure_Arrivee_3"]):
+                            txt_c3_visuel = "En Piste"
+                            s3 = ""
+                        elif pd.isna(t3) or t3 <= 0:
+                            txt_c3_visuel = "No Time"
                         else:
-                            txt_c3 = format_final_chrono(t3); pr = [t for t in [t1, t2] if pd.notna(t) and t > 0]
-                            txt_c3_base = f"{txt_c3} &nbsp;<span style='color: #22C55E; font-size: 1.25rem; vertical-align: middle; display: inline-block; line-height: 1;'>▲</span>" if (pr and t3 < min(pr)) else f"{txt_c3} &nbsp;<span style='color: #EF4444; font-size: 1.25rem; vertical-align: middle; display: inline-block; line-height: 1;'>▼</span>" if (pr and t3 > min(pr)) else txt_c3
-                            txt_c3_visuel = f"<span style='color: #22C55E;'>•</span>&nbsp;{txt_c3_base}" if (pd.notna(t3) and t3 in meilleur_unique) else txt_c3_base
+                            txt_c3 = format_final_chrono(t3)
+                            pr = [t for t in [t1, t2] if pd.notna(t) and t > 0]
+                            if pr and round(t3, 2) < round(min(pr), 2):
+                                txt_c3_visuel = f"{txt_c3} &nbsp;<span style='color: #22C55E; font-weight: bold;'>▲</span>"
+                            elif pr and round(t3, 2) > round(min(pr), 2):
+                                txt_c3_visuel = f"{txt_c3} &nbsp;<span style='color: #EF4444; font-weight: bold;'>▼</span>"
+                            else:
+                                txt_c3_visuel = txt_c3
                             
-                        txt_c1_visuel = f"<span style='color: #22C55E;'>•</span>&nbsp;{format_final_chrono(t1)}" if (pd.notna(t1) and t1 in meilleur_unique) else format_final_chrono(t1)
-                        txt_c2_visuel = f"<span style='color: #22C55E;'>•</span>&nbsp;{format_final_chrono(t2)}" if (pd.notna(t2) and t2 in meilleur_unique) else format_final_chrono(t2)
+                        txt_c1_visuel = format_final_chrono(t1)
+                        txt_c2_visuel = format_final_chrono(t2)
                         html_hist += f"<tr><td>{row['N°']}</td><td>{row['Nom_Prenom']}</td><td>{row['Voiture']}</td><td>{row['Division']}</td><td>{row['Classe']}</td><td {s1}>{txt_c1_visuel}</td><td {s2}>{txt_c2_visuel}</td><td {s3}>{txt_c3_visuel}</td></tr>"
                     html_hist += "</tbody></table></div>"
 
