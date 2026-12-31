@@ -145,7 +145,7 @@ def nettoyer_numero(valeur):
     return s[:-2] if s.endswith(".0") else s
 
 def format_final_chrono(total_sec, fallback_statut="No Time"):
-    if total_sec is None or pd.isna(total_sec) or total_sec < 0: return fallback_statut
+    if total_sec is None or pd.isna(total_sec) or total_sec < 0 or total_sec == float('inf'): return fallback_statut
     m, reste_sec = divmod(round(total_sec, 2), 60)
     s = int(reste_sec // 1)
     c = int(round((reste_sec % 1) * 100))
@@ -178,9 +178,9 @@ def recuperer_donnees_course():
 
     t_live = "🏎️ EN DIRECT / Derniers Concurrents partis"
     t_his = "🕒 HISTORIQUE DES TEMPS / 3ème COURSE / Concurrents ASAF ↕️"
-    t_haut = "🏆 CLASSEMENT EVOLUTIF OFFICIEUX Division 123 ↕️"
-    t_milieu = "🏆 CLASSEMENT EVOLUTIF OFFICIEUX Division 4 ↕️"
-    t_bas = "📊 CLASSEMENT EVOLUTIF OFFICIEUX par Division / Classe (Top 3) ↕️"
+    t_haut = "🏆 CLASSEMENT GENERAL OFFICIEUX Division 123 ↕️"
+    t_milieu = "🏆 CLASSEMENT GENERAL OFFICIEUX Division 4 ↕️"
+    t_bas = "📊 CLASSEMENT OFFICIEUX par Division / Classe (Top 3)"
 
     try:
         flux_eng = telecharger_excel(FILE_ENGAGES)
@@ -204,6 +204,15 @@ def recuperer_donnees_course():
                 "Division": df_eng_raw.iloc[:, 5].apply(extraire_chiffre_division),
                 "Classe": df_eng_raw.iloc[:, 6].fillna("-").astype(str).str.strip().apply(lambda x: x[:-2] if x.endswith(".0") else x)
             })
+            
+            # 1. EXCLUSION DE LA LETTRE "N"
+            df_eng = df_eng[~df_eng["N°"].str.startswith("N", na=False)].copy()
+            
+            # 2. EXCLUSION STRICTE DES NUMÉROS ENTRE 900 ET 999
+            df_eng["Num_Tri_Sec"] = pd.to_numeric(df_eng["N°"], errors='coerce').fillna(-1)
+            df_eng = df_eng[~((df_eng["Num_Tri_Sec"] >= 900) & (df_eng["Num_Tri_Sec"] <= 999))].copy()
+            df_eng = df_eng.drop(columns=["Num_Tri_Sec"])
+            
             df_eng = df_eng[df_eng["N°"] != "NAN"].drop_duplicates(subset=["N°"])
             df_eng = df_eng[df_eng["Division"].isin(["1", "2", "3", "4"])].copy()
             tous_numeros_autorises_asaf = set(df_eng["N°"].unique())
@@ -258,19 +267,20 @@ def recuperer_donnees_course():
                     for idx, row in df_hb.iterrows():
                         t1, t2, t3 = row["Calc_Sec_1"], row["Calc_Sec_2"], row["Calc_Sec_3"]
                         val = sorted([t for t in [t1, t2, t3] if pd.notna(t) and t > 0])
-                        s1 = "class='meilleur-temps'" if (pd.notna(t1) and t1 in val[:2]) else ""
-                        s2 = "class='meilleur-temps'" if (pd.notna(t2) and t2 in val[:2]) else ""
-                        s3 = "class='meilleur-temps'" if (pd.notna(t3) and t3 in val[:2]) else ""
+                        meilleur_unique = val[:1]
+                        s1 = "class='meilleur-temps'" if (pd.notna(t1) and t1 in meilleur_unique) else ""
+                        s2 = "class='meilleur-temps'" if (pd.notna(t2) and t2 in meilleur_unique) else ""
+                        s3 = "class='meilleur-temps'" if (pd.notna(t3) and t3 in meilleur_unique) else ""
                         
                         if pd.notna(row["Heure_Depart_3"]) and pd.isna(row["Heure_Arrivee_3"]): txt_c3_visuel = "En Piste"; s3 = ""
                         elif pd.isna(t3) or t3 <= 0: txt_c3_visuel = "No Time"
                         else:
                             txt_c3 = format_final_chrono(t3); pr = [t for t in [t1, t2] if pd.notna(t) and t > 0]
                             txt_c3_base = f"{txt_c3} &nbsp;<span style='color: #22C55E; font-size: 1.25rem; vertical-align: middle; display: inline-block; line-height: 1;'>▲</span>" if (pr and t3 < min(pr)) else f"{txt_c3} &nbsp;<span style='color: #EF4444; font-size: 1.25rem; vertical-align: middle; display: inline-block; line-height: 1;'>▼</span>" if (pr and t3 > min(pr)) else txt_c3
-                            txt_c3_visuel = f"<span style='color: #22C55E;'>•</span>&nbsp;{txt_c3_base}" if (pd.notna(t3) and t3 in val[:2]) else txt_c3_base
+                            txt_c3_visuel = f"<span style='color: #22C55E;'>•</span>&nbsp;{txt_c3_base}" if (pd.notna(t3) and t3 in meilleur_unique) else txt_c3_base
                             
-                        txt_c1_visuel = f"<span style='color: #22C55E;'>•</span>&nbsp;{format_final_chrono(t1)}" if (pd.notna(t1) and t1 in val[:2]) else format_final_chrono(t1)
-                        txt_c2_visuel = f"<span style='color: #22C55E;'>•</span>&nbsp;{format_final_chrono(t2)}" if (pd.notna(t2) and t2 in val[:2]) else format_final_chrono(t2)
+                        txt_c1_visuel = f"<span style='color: #22C55E;'>•</span>&nbsp;{format_final_chrono(t1)}" if (pd.notna(t1) and t1 in meilleur_unique) else format_final_chrono(t1)
+                        txt_c2_visuel = f"<span style='color: #22C55E;'>•</span>&nbsp;{format_final_chrono(t2)}" if (pd.notna(t2) and t2 in meilleur_unique) else format_final_chrono(t2)
                         html_hist += f"<tr><td>{row['N°']}</td><td>{row['Nom_Prenom']}</td><td>{row['Voiture']}</td><td>{row['Division']}</td><td>{row['Classe']}</td><td {s1}>{txt_c1_visuel}</td><td {s2}>{txt_c2_visuel}</td><td {s3}>{txt_c3_visuel}</td></tr>"
                     html_hist += "</tbody></table></div>"
 
@@ -321,5 +331,3 @@ def recuperer_donnees_course():
                             df_divisions = "".join(hb)
     except Exception: pass
     return df_live, html_hist, df_asaf123, df_asaf4, df_divisions, t_live, t_his, t_haut, t_milieu, t_bas
-                    # RÈGLE : Meilleur temps unique si au moins 2 courses réalisées, sinon "One Race"
-                    
