@@ -116,7 +116,7 @@ def recuperer_donnees_course():
     df_divisions = html_hist
 
     t_live = "🏎️ EN DIRECT / Derniers Concurrents partis"
-    t_his = "🕒 HISTORIQUE DES TEMPS / ASAF"
+    t_his = "🕒 HISTORIQUE DES TEMPS / 2ème COURSE / Concurrents ASAF ↕️"
     t_haut = "🏆 CLASSEMENT GENERAL OFFICIEUX Division 123 (Top 25)"
     t_milieu = "🏆 CLASSEMENT GENERAL OFFICIEUX Division 4 (Top 10)"
     t_bas = "📊 CLASSEMENT OFFICIEUX par Division / Classe (Top 3)"
