@@ -197,9 +197,23 @@ def recuperer_donnees_course():
                     for idx, row in df_hb.iterrows():
                         t1, t2 = row["Calc_Sec_1"], row["Calc_Sec_2"]
                         txt_c1 = format_final_chrono(t1)
-                        txt_c2 = f"<span style='color: #22C55E;'>•</span>&nbsp;{format_final_chrono(t2)}" if t2 else "No Time"
+                        
+                        if pd.notna(row["Heure_Depart_3"]) and pd.isna(row["Heure_Arrivee_3"]):
+                            txt_c2 = "En Piste"
+                        elif pd.isna(t2) or t2 <= 0:
+                            txt_c2 = "No Time"
+                        else:
+                            base_c2 = format_final_chrono(t2)
+                            if pd.notna(t1) and t1 > 0 and t2 < t1:
+                                txt_c2 = f"{base_c2} &nbsp;<span style='color: #22C55E; font-size: 1.25rem; vertical-align: middle; display: inline-block; line-height: 1;'>▲</span>"
+                            elif pd.notna(t1) and t1 > 0 and t2 > t1:
+                                txt_c2 = f"{base_c2} &nbsp;<span style='color: #EF4444; font-size: 1.25rem; vertical-align: middle; display: inline-block; line-height: 1;'>▼</span>"
+                            else:
+                                txt_c2 = base_c2
+                                
                         html_hist += f"<tr><td>{row['N°']}</td><td>{row['Nom_Prenom']}</td><td>{row['Voiture']}</td><td>{row['Division']}</td><td>{row['Classe']}</td><td>{txt_c1}</td><td>{txt_c2}</td></tr>"
                     html_hist += "</tbody></table></div>"
+
 
                     # RÈGLE : Meilleur temps uniquement si les 2 courses sont réalisées, sinon "One Race"
                     def tri_val(r1, r2):
