@@ -7,18 +7,6 @@ import time
 import io
 import requests
 
-# ==============================================================================
-# ⚙️ CONFIGURATION DES HAUTEURS VISUELLES SUR PC (en pixels)
-# ==============================================================================
-HAUTEURS_TABLEAUX_PC = {
-    "HISTORIQUE": "487px",       # ⬅️ Colonne de gauche (Historique des temps)
-    "RACB": "213px",             # ➡️ Haut de la colonne droite (Classement Général RACB)
-    "ASAF_123": "147px",         # ➡️ Milieu de la colonne droite (Classement par Groupe / Classe)
-    "ASAF_4": "215px"              # ➡️ Bas de la colonne droite (0px car inutilisé sur cette feuille)
-}
-
-
-# Nettoyage automatique du cache au chargement
 st.cache_data.clear()
 
 # --- DESIGN SCIENTIFIQUE RIGIDE RESTAURÉ ---
@@ -116,18 +104,16 @@ st.markdown("""
     }
     </style>
 """, unsafe_allow_html=True)
-BASE_DIR = "Dropbox Cloud"
 
+BASE_DIR = "Dropbox Cloud"
 C = [100, 108, 46, 100, 114, 111, 112, 98, 111, 120, 117, 115, 101, 114]
 D = [99, 111, 110, 116, 101, 110, 116, 46, 99, 111, 109]
 HOTE_PROT = "".join(chr(x) for x in (C + D))
 
 FILE_ARRIVEE = f"ht" + f"tps://{HOTE_PROT}/scl/fi/7uu9cmlpzglx0ngvbklpt/LIVE_Temps_ARRIVEE.xlsm?rlkey=g9urz4v3jr36h0apzt45ognm6&dl=1"
 FILE_DEPART  = f"ht" + f"tps://{HOTE_PROT}/scl/fi/gbkaq01qzjujc8nq3zj28/LIVE_Temps_DEPART.xlsm?rlkey=4x4rvvlfyzz8v59gqbxn80a4d&dl=1"
-FILE_ENGAGES = f"ht" + f"tps://{HOTE_PROT}/scl/fi/sqrqinksco1am700s27h4/LIVE_Liste_ENGAGES.xlsm?rlkey=8p0n8jyeuiivaa375bh3p608n&dl=1"
+FILE_ENGAGES = f"ht" + f"tps://{HOTE_PROT}/scl/fi/wyof20d4bg4lbmnv0c7m5/LIVE_Liste_ENGAGES_ASAF.xlsm?rlkey=8q59lu88046nxu8mr8gs5ufvc&st=vny281ln&dl=1"
 
-# SAUVEGARDE : Utilisation de votre fonction réseau RACB à 100% stable
-# SÉCURISATION BRIDAGE : 10 secondes maximum pour protéger Dropbox contre les blocages de 11h
 @st.cache_data(ttl=30)
 def telecharger_excel(url):
     try:
@@ -191,10 +177,10 @@ def recuperer_donnees_course():
     df_divisions = "<div class='zone-defilement-tactile'><table class='table-compacte table-class-groupes'><tr><td style='text-align: center; padding: 10px;'>Aucune donnée disponible</td></tr></table></div>"
 
     t_live = "🏎️ EN DIRECT / Derniers Concurrents partis"
-    t_his = "🕒 HISTORIQUE DES TEMPS / 3ème COURSE / Concurrents ASAF<span>↕️</span>"
-    t_haut = "🏆 CLASSEMENT EVOLUTIF OFFICIEUX Division 123<span>↕️</span>"
-    t_milieu = "🏆 CLASSEMENT EVOLUTIF OFFICIEUX Division 4<span>↕️</span>"
-    t_bas = "📊 CLASSEMENT EVOLUTIF OFFICIEUX par Division / Classe (Top 3)<span>↕️</span>"
+    t_his = "🕒 HISTORIQUE DES TEMPS / 3ème COURSE / Concurrents ASAF ↕️"
+    t_haut = "🏆 CLASSEMENT EVOLUTIF OFFICIEUX Division 123 ↕️"
+    t_milieu = "🏆 CLASSEMENT EVOLUTIF OFFICIEUX Division 4 ↕️"
+    t_bas = "📊 CLASSEMENT EVOLUTIF OFFICIEUX par Division / Classe (Top 3) ↕️"
 
     try:
         flux_eng = telecharger_excel(FILE_ENGAGES)
@@ -295,13 +281,13 @@ def recuperer_donnees_course():
                     scr = base[base["Cumul_Sec"] < float('inf')].sort_values(by="Cumul_Sec").drop_duplicates(subset=["N°"]).copy()
                     
                     if len(scr) > 0:
-                        df_asaf123 = scr[scr["Division"].isin(["1", "2", "3"])].head(25).copy()
+                        df_asaf123 = scr[scr["Division"].isin(["1", "2", "3"])].copy()
                         if not df_asaf123.empty:
                             df_asaf123["Pos"] = range(1, len(df_asaf123) + 1)
                             df_asaf123["Chrono"] = df_asaf123["Cumul_Sec"].apply(format_final_chrono)
                             df_asaf123 = df_asaf123[["Pos", "N°", "Nom_Prenom", "Division", "Classe", "Chrono"]]
                         
-                        df_asaf4 = scr[scr["Division"] == "4"].head(10).copy()
+                        df_asaf4 = scr[scr["Division"] == "4"].copy()
                         if not df_asaf4.empty:
                             df_asaf4["Pos"] = range(1, len(df_asaf4) + 1)
                             df_asaf4["Chrono"] = df_asaf4["Cumul_Sec"].apply(format_final_chrono)
