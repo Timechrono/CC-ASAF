@@ -47,8 +47,8 @@ st.markdown("""
     .table-hist th:nth-child(3), .table-hist td:nth-child(3) { width: 21% !important; }  
     .table-hist th:nth-child(4), .table-hist td:nth-child(4) { width: 10% !important; }   
     .table-hist th:nth-child(5), .table-hist td:nth-child(5) { width: 6% !important; }   
-    .table-hist th:nth-child(6), .table-hist td:nth-child(15) { width: 15% !important; }  
-    .table-hist th:nth-child(7), .table-hist td:nth-child(19) { width: 19% !important; }  
+    .table-hist th:nth-child(6), .table-hist td:nth-child(6) { width: 15% !important; }  
+    .table-hist th:nth-child(7), .table-hist td:nth-child(7) { width: 19% !important; }  
     .zone-defilement-tactile { width: 100% !important; overflow-x: auto !important; display: block !important; }
     </style>
 """, unsafe_allow_html=True)
@@ -214,7 +214,6 @@ def recuperer_donnees_course():
                         html_hist += f"<tr><td>{row['N°']}</td><td>{row['Nom_Prenom']}</td><td>{row['Voiture']}</td><td>{row['Division']}</td><td>{row['Classe']}</td><td>{txt_c1}</td><td>{txt_c2}</td></tr>"
                     html_hist += "</tbody></table></div>"
 
-
                     # RÈGLE : Meilleur temps uniquement si les 2 courses sont réalisées, sinon "One Race"
                     def tri_val(r1, r2):
                         c1_ok = pd.notna(r1) and r1 > 0
@@ -256,11 +255,11 @@ def recuperer_donnees_course():
                             df_asaf4["Chrono"] = df_asaf4.apply(lambda r: format_final_chrono(r["Cumul_Sec"], r["Statut_Fallback"]), axis=1)
                             df_asaf4 = df_asaf4[["Pos", "N°", "Nom_Prenom", "Division", "Classe", "Chrono"]]
                         
-                        scr["Classe_Tri"] = pd.to_numeric(scr["Classe"], errors='coerce').fillna(999)
-                        df_grouped = scr.sort_values(by=["Division", "Classe_Tri", "Cumul_Sec"]).groupby(["Division", "Classe_Tri"]).head(3).copy()
+                        scr["Classe_Num"] = pd.to_numeric(scr["Classe"], errors='coerce').fillna(999)
+                        df_grouped = scr.sort_values(by=["Division", "Classe_Num", "Cumul_Sec"]).groupby(["Division", "Classe_Num"]).head(3).copy()
                         if len(df_grouped) > 0:
                             hb = []
-                            go = df_grouped.sort_values(by=["Division", "Classe_Tri", "Cumul_Sec"]).groupby(["Division", "Classe_Tri"])
+                            go = df_grouped.sort_values(by=["Division", "Classe_Num", "Cumul_Sec"]).groupby(["Division", "Classe_Num"])
                             tg, cg = len(go), 0
                             for (div, cl), g in go:
                                 cg += 1; g = g.copy()
@@ -274,4 +273,3 @@ def recuperer_donnees_course():
                             df_divisions = "".join(hb)
     except Exception: pass
     return df_live, html_hist, df_asaf123, df_asaf4, df_divisions, t_live, t_his, t_haut, t_milieu, t_bas
-
