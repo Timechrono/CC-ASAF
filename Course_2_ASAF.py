@@ -109,6 +109,7 @@ def calculer_statut_chrono_live(valeur_sec):
 def generer_tableau_html(df, cls_spec):
     if df.empty: return "<div class='zone-defilement-tactile'><table class='table-compacte'><tr><td>Aucune donnée</td></tr></table></div>"
     return f"<div class='zone-defilement-tactile'>{df.to_html(index=False, classes=f'table-compacte {cls_spec}', escape=False, border=0)}</div>"
+# fin partie 1
 def recuperer_donnees_course():
     df_live = pd.DataFrame(columns=["N°", "Nom_Prenom", "Voiture", "Départ", "Arrivée", "Chrono réalisé"])
     df_asaf123 = pd.DataFrame(columns=["Pos", "N°", "Nom_Prenom", "Division", "Classe", "Chrono"])
@@ -138,10 +139,7 @@ def recuperer_donnees_course():
                 "Classe": df_eng_raw.iloc[:, 6].fillna("-").astype(str).str.strip().apply(lambda x: x[:-2] if x.endswith(".0") else x)
             })
             
-            # 1. EXCLUSION DE LA LETTRE "N"
             df_eng = df_eng[~df_eng["N°"].str.startswith("N", na=False)].copy()
-            
-            # 2. EXCLUSION STRICTE DES NUMÉROS ENTRE 900 ET 999
             df_eng["Num_Tri_Sec"] = pd.to_numeric(df_eng["N°"], errors='coerce').fillna(-1)
             df_eng = df_eng[~((df_eng["Num_Tri_Sec"] >= 900) & (df_eng["Num_Tri_Sec"] <= 999))].copy()
             df_eng = df_eng.drop(columns=["Num_Tri_Sec"])
@@ -172,6 +170,7 @@ def recuperer_donnees_course():
             dict_c1.update({k: v for k, v in extraire_manche_selon_regles_asaf(df_arr_raw, "COURSE 1", "RACB").items() if k not in dict_c1 or dict_c1[k]["sec"] is None})
             dict_c2 = extraire_manche_selon_regles_asaf(df_arr_raw, "COURSE 2", "ASAF")
             dict_c2.update({k: v for k, v in extraire_manche_selon_regles_asaf(df_arr_raw, "COURSE 2", "RACB").items() if k not in dict_c2 or dict_c2[k]["sec"] is None})
+# fin partie 2A
             if not df_eng.empty:
                 rows_data = []
                 for _, pilot in df_eng.iterrows():
@@ -204,9 +203,9 @@ def recuperer_donnees_course():
                             txt_c2 = "No Time"
                         else:
                             base_c2 = format_final_chrono(t2)
-                            if pd.notna(t1) and t1 > 0 and t2 < t1:
+                            if pd.notna(t1) and t1 > 0 and round(t2, 2) < round(t1, 2):
                                 txt_c2 = f"{base_c2} &nbsp;<span style='color: #22C55E; font-size: 1.25rem; vertical-align: middle; display: inline-block; line-height: 1;'>▲</span>"
-                            elif pd.notna(t1) and t1 > 0 and t2 > t1:
+                            elif pd.notna(t1) and t1 > 0 and round(t2, 2) > round(t1, 2):
                                 txt_c2 = f"{base_c2} &nbsp;<span style='color: #EF4444; font-size: 1.25rem; vertical-align: middle; display: inline-block; line-height: 1;'>▼</span>"
                             else:
                                 txt_c2 = base_c2
@@ -214,7 +213,6 @@ def recuperer_donnees_course():
                         html_hist += f"<tr><td>{row['N°']}</td><td>{row['Nom_Prenom']}</td><td>{row['Voiture']}</td><td>{row['Division']}</td><td>{row['Classe']}</td><td>{txt_c1}</td><td>{txt_c2}</td></tr>"
                     html_hist += "</tbody></table></div>"
 
-                    # RÈGLE : Meilleur temps uniquement si les 2 courses sont réalisées, sinon "One Race"
                     def tri_val(r1, r2):
                         c1_ok = pd.notna(r1) and r1 > 0
                         c2_ok = pd.notna(r2) and r2 > 0
@@ -236,7 +234,6 @@ def recuperer_donnees_course():
                     base_invalides = base[base["Cumul_Sec"] == float('inf')].copy()
                     scr = pd.concat([base_valides, base_invalides]).drop_duplicates(subset=["N°"]).copy()
                     
-                    # Verrous de sécurité anti-N et anti-900
                     scr = scr[~scr["N°"].str.startswith("N", na=False)].copy()
                     scr["Num_Filter_Check"] = pd.to_numeric(scr["N°"], errors='coerce').fillna(-1)
                     scr = scr[~((scr["Num_Filter_Check"] >= 900) & (scr["Num_Filter_Check"] <= 999))].copy()
@@ -255,11 +252,11 @@ def recuperer_donnees_course():
                             df_asaf4["Chrono"] = df_asaf4.apply(lambda r: format_final_chrono(r["Cumul_Sec"], r["Statut_Fallback"]), axis=1)
                             df_asaf4 = df_asaf4[["Pos", "N°", "Nom_Prenom", "Division", "Classe", "Chrono"]]
                         
-                        scr["Classe_Num"] = pd.to_numeric(scr["Classe"], errors='coerce').fillna(999)
-                        df_grouped = scr.sort_values(by=["Division", "Classe_Num", "Cumul_Sec"]).groupby(["Division", "Classe_Num"]).head(3).copy()
+                        scr["Classe_Tri"] = pd.to_numeric(scr["Classe"], errors='coerce').fillna(999)
+                        df_grouped = scr.sort_values(by=["Division", "Classe_Tri", "Cumul_Sec"]).groupby(["Division", "Classe_Tri"]).head(3).copy()
                         if len(df_grouped) > 0:
                             hb = []
-                            go = df_grouped.sort_values(by=["Division", "Classe_Num", "Cumul_Sec"]).groupby(["Division", "Classe_Num"])
+                            go = df_grouped.sort_values(by=["Division", "Classe_Tri", "Cumul_Sec"]).groupby(["Division", "Classe_Tri"])
                             tg, cg = len(go), 0
                             for (div, cl), g in go:
                                 cg += 1; g = g.copy()
