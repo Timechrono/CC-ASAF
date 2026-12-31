@@ -175,8 +175,10 @@ def gen_html(df, cl):
     if df is None or (isinstance(df, pd.DataFrame) and df.empty): 
         return f"<div class='table-responsive-container'><table class='table-compacte {cl}'><tr><td style='text-align: center; padding: 10px;'>Données indisponibles (Vérifiez Dropbox)</td></tr></table></div>"
     
+    extra_cls = "scroll-classement" if "table-class-robuste" in cl else ""
     html_table = df.to_html(index=False, classes=f"table-compacte {cl}", escape=False, border=0)
-    return f"<div class='table-responsive-container'>{html_table}</div>"
+    return f"<div class='table-responsive-container {extra_cls}'>{html_table}</div>"
+
 
 # --- LECTURE DU PARAMÈTRE DE COURSE DEPUIS L'URL ---
 query_params = st.query_params
