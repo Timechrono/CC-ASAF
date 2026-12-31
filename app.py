@@ -25,16 +25,10 @@ except ModuleNotFoundError:
     course2_disponible = False
 
 try:
-    import Course_1_RACB
-    course1_racb_disponible = True
+    import Course_3_ASAF
+    course3_disponible = True
 except ModuleNotFoundError:
-    course1_racb_disponible = False
-
-try:
-    import Course_2_RACB
-    course2_racb_disponible = True
-except ModuleNotFoundError:
-    course2_racb_disponible = False
+    course3_disponible = False
 
 st.set_page_config(page_title="Live", layout="wide")
 
@@ -190,35 +184,32 @@ choix_course_url = query_params.get("course", "essais").lower()
 
 if choix_course_url == "c1asaf" and course1_disponible:
     choix_course = "Course 1 ASAF"
-elif choix_course_url == "c1racb" and course1_racb_disponible:
-    choix_course = "Course 1 RACB"
 elif choix_course_url == "c2asaf" and course2_disponible:
     choix_course = "Course 2 ASAF"
-elif choix_course_url == "c2racb" and course2_racb_disponible:
-    choix_course = "Course 2 RACB"
+elif choix_course_url == "c3asaf" and course3_disponible:
+    choix_course = "Course 3 ASAF"
 else:
     choix_course = "Essais"
 
-d_liv, d_his, d_haut, d_milieu, d_bas = pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
-t_live, t_his, t_haut, t_milieu, t_bas = "Chronométrage", "Historique", "Classement Haut", "Classement Milieu", "Classement Bas"
+d_liv, d_his, d_haut, d_bas = pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
+t_live, t_his, t_haut, t_bas = "Chronométrage", "Historique", "Classement Division 123", "Classement Division 4"
 
 try:
     from concurrent.futures import ThreadPoolExecutor
 
     def recuperer_avec_timeout():
         if choix_course == "Course 1 ASAF": return Course_1_ASAF.recuperer_donnees_course()
-        elif choix_course == "Course 1 RACB": return Course_1_RACB.recuperer_donnees_course()
         elif choix_course == "Course 2 ASAF": return Course_2_ASAF.recuperer_donnees_course()
-        elif choix_course == "Course 2 RACB": return Course_2_RACB.recuperer_donnees_course()
+        elif choix_course == "Course 3 ASAF": return Course_3_ASAF.recuperer_donnees_course()
         else: return Essais.recuperer_donnees_course()
 
     with ThreadPoolExecutor(max_workers=1) as executor:
         future = executor.submit(recuperer_avec_timeout)
         res = future.result(timeout=3.5)
-        if res and len(res) == 10:
-            d_liv, d_his, d_haut, d_milieu, d_bas, t_live, t_his, t_haut, t_milieu, t_bas = res
+        if res and len(res) == 8:
+            d_liv, d_his, d_haut, d_bas, t_live, t_his, t_haut, t_bas = res
 except Exception as e:
-    t_live = "⚠️ Liaison Dropbox ralentie ou instable — Tentative de reconnexon en cours..."
+    t_live = "⚠️ Liaison Dropbox ralentie ou instable — Tentative de reconnexion en cours..."
 
 # Ajustement forcé des largeurs de colonnes de l'Historique en mode Ordinateur
 st.markdown("<style>@media (min-width: 769px) { .table-hist th:nth-child(1), .table-hist td:nth-child(1) { width: 8% !important; } .table-hist th:nth-child(2), .table-hist td:nth-child(2) { width: 32% !important; } .table-hist th:nth-child(3), .table-hist td:nth-child(3) { width: 28% !important; } .table-hist th:nth-child(4), .table-hist td:nth-child(4) { width: 10% !important; } .table-hist th:nth-child(5), .table-hist td:nth-child(5) { width: 5% !important; } .table-hist th:nth-child(6), .table-hist td:nth-child(6) { width: 17% !important; } }</style>", unsafe_allow_html=True)
@@ -232,26 +223,12 @@ with cg:
     st.markdown(gen_html(d_his, "table-hist"), unsafe_allow_html=True)
     
 with cd:
-    if choix_course != "Essais":
-        if t_haut:
-            st.markdown(f"<span class='titre-classement'>{t_haut}</span>", unsafe_allow_html=True)
-            st.markdown(gen_html(d_haut, "table-class-robuste"), unsafe_allow_html=True)
-        if t_milieu:
-            st.markdown(f"<span class='titre-classement espace-classement-suivant'>{t_milieu}</span>", unsafe_allow_html=True)
-            st.markdown(gen_html(d_milieu, "table-class-robuste"), unsafe_allow_html=True)
-        if t_bas:
-            st.markdown(f"<span class='titre-classement espace-classement-suivant'>{t_bas}</span>", unsafe_allow_html=True)
-            st.markdown(gen_html(d_bas, "table-class-robuste"), unsafe_allow_html=True)
-    else:
-        if t_haut:
-            st.markdown(f"<span class='titre-classement'>{t_haut}</span>", unsafe_allow_html=True)
-            st.markdown(gen_html(d_bas, "table-class-robuste"), unsafe_allow_html=True)
-        if t_milieu:
-            st.markdown(f"<span class='titre-classement espace-classement-suivant'>{t_milieu}</span>", unsafe_allow_html=True)
-            st.markdown(gen_html(d_haut, "table-class-robuste"), unsafe_allow_html=True)
-        if t_bas:
-            st.markdown(f"<span class='titre-classement espace-classement-suivant'>{t_bas}</span>", unsafe_allow_html=True)
-            st.markdown(gen_html(d_milieu, "table-class-robuste"), unsafe_allow_html=True)
+    if t_haut:
+        st.markdown(f"<span class='titre-classement'>{t_haut}</span>", unsafe_allow_html=True)
+        st.markdown(gen_html(d_haut, "table-class-robuste"), unsafe_allow_html=True)
+    if t_bas:
+        st.markdown(f"<span class='titre-classement espace-classement-suivant'>{t_bas}</span>", unsafe_allow_html=True)
+        st.markdown(gen_html(d_bas, "table-class-robuste"), unsafe_allow_html=True)
 
 # Ligne de signature esthétique avec logo Dropbox
 st.markdown(f"""
