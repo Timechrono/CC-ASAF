@@ -160,7 +160,7 @@ def recuperer_donnees_course():
     except Exception: pass
 
     t_live = "🏎️ EN DIRECT / Derniers concurrents partis"
-    t_hist = "🕒 HISTORIQUE DES TEMPS / ENTRAINEMENTS ASAF"
+    t_hist = "🕒 HISTORIQUE DES TEMPS / ENTRAINEMENTS ASAF ↕️"
     t_haut = "🏆 CLASSEMENT EVOLUTIF DES ESSAIS Division 123 (Top 15)"
     t_milieu = "🏆 CLASSEMENT EVOLUTIF DES ESSAIS Division 4 (Top 10)"
     t_bas = ""
