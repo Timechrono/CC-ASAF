@@ -1,15 +1,36 @@
-name: Maintenir Streamlit actif
+name: Gardien Anti-Veille Streamlit ASAF
 
 on:
   schedule:
-    # Exécute une visite toutes les 15 minutes
-    - cron: '*/15 * * * *'
-  workflow_dispatch: # Permet aussi de le lancer manuellement d'un clic
+    - cron: "0 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
-  ping:
+  reveiller-site:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping application Streamlit ASAF
+      - name: Récupération du code source
+        uses: actions/checkout@v4
+
+      - name: Installation de Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Installation de Playwright
         run: |
-          curl -L -s -o /dev/null -w "%{http_code}\n" "https://streamlit.app"
+          pip install playwright
+          playwright install chromium
+
+      - name: Exécution du script de réveil
+        run: python wake_up.py
+
+      - name: Maintenir l'action GitHub active (anti-coupure 60 jours)
+        run: |
+          git config --global user.name "Gardien Bot"
+          git config --global user.email "bot@github.com"
+          git commit --allow-empty -m "Maintien activité workflow"
+          git push
